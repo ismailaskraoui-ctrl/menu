@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Panel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f2f4f7; color: #222; padding: 1.25rem; }
+    .box { max-width: 1000px; margin: 0 auto; }
+    .panel { background: #fff; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 1rem; }
+    h1 { font-size: 1.4rem; margin-bottom: 1rem; }
+    h2 { font-size: 1.05rem; margin-bottom: .75rem; }
+    label { display: block; font-size: .85rem; margin: .6rem 0 .25rem; color: #555; }
+    input, select { width: 100%; padding: .55rem; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
+    button { font-size: 1rem; padding: .6rem 1rem; border: none; border-radius: 8px; cursor: pointer; background: #1f5c4d; color: #fff; margin-top: 1rem; }
+    button.small { margin: 0; padding: .4rem .8rem; font-size: .85rem; }
+    button.gray { background: #777; }
+    #login { max-width: 380px; margin: 4rem auto; }
+    #app { display: none; }
+    .top { display: flex; justify-content: space-between; align-items: center; }
+    .top button { margin: 0; }
+
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .75rem; }
+    .stat { background: #f7f8fa; border-radius: 10px; padding: .9rem; text-align: center; }
+    .stat b { display: block; font-size: 1.8rem; }
+    .stat span { font-size: .85rem; color: #666; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .75rem; }
+    .scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; }
+    th, td { text-align: left; padding: .6rem .5rem; border-bottom: 1px solid #eee; font-size: .9rem; vertical-align: middle; }
+    td input, td select { padding: .35rem; font-size: .9rem; }
+    .on { color: #1a8f4a; font-weight: bold; }
+    .off { color: #c0392b; font-weight: bold; }
+    #msg { padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; display: none; }
+    #msg.ok { background: #e3f6ea; color: #14683a; display: block; }
+    #msg.err { background: #fde8e6; color: #9b2c20; display: block; }
+    .hint { font-size: .8rem; color: #777; margin-top: .3rem; }
+  </style>
+</head>
+<body>
+<div class="box">
+
+  <div id="msg"></div>
+
+  <!-- LOGIN -->
+  <div id="login" class="panel">
+    <h1>Admin login</h1>
+    <label>Email</label>
+    <input type="text" id="email" autocomplete="username">
+    <label>Password</label>
+    <input type="password" id="password" autocomplete="current-password">
+    <button id="loginBtn">Log in</button>
+  </div>
+
+  <!-- ADMIN APP -->
+  <div id="app">
+    <div class="panel top">
+      <h1 style="margin:0">Admin panel</h1>
+      <button class="gray" id="logoutBtn">Log out</button>
+    </div>
+
+    <div class="panel">
+      <h2>Your numbers</h2>
+      <div class="stats" id="stats"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Add a restaurant</h2>
+      <div class="form-grid">
+        <div>
+          <label>Owner email</label>
+          <input type="text" id="n_email" placeholder="owner@email.com">
+          <div class="hint">First create this user in Supabase: Authentication > Users.</div>
+        </div>
+        <div>
+          <label>Menu link name (slug)</label>
+          <input type="text" id="n_slug" placeholder="al-nakheel">
+          <div class="hint">Small letters, numbers and - only.</div>
+        </div>
+        <div>
+          <label>Restaurant name (English)</label>
+          <input type="text" id="n_en" placeholder="Al Nakheel Kitchen">
+        </div>
+        <div>
+          <label>Restaurant name (Arabic)</label>
+          <input type="text" id="n_ar" placeholder="مطبخ النخيل" dir="rtl">
+        </div>
+      </div>
+      <button id="addBtn">Add restaurant</button>
+    </div>
+
+    <div class="panel">
+      <h2>All restaurants</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr><th>Restaurant</th><th>Owner</th><th>Payment</th><th>Paid until</th><th>Menu</th><th></th></tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+
+  function say(text, type) {
+    const m = $("msg");
+    m.textContent = text;
+    m.className = type;
+    if (type === "ok") setTimeout(() => { m.className = ""; }, 4000);
+  }
+  function clearMsg() { $("msg").className = ""; }
+
+  // Check that config.js was filled
+  if (typeof SUPABASE_URL === "undefined" || SUPABASE_URL.includes("PASTE") || SUPABASE_KEY.includes("PASTE")) {
+    say("config.js is not ready. Open config.js and paste your Project URL and Publishable key.", "err");
+    throw new Error("config.js not ready");
+  }
+
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  async function checkAdmin(user) {
+    const { data, error } = await db.from("profiles").select("role").eq("id", user.id).single();
+    if (error || !data || data.role !== "admin") {
+      await db.auth.signOut();
+      say("This account is not an admin.", "err");
+      return false;
+    }
+    return true;
+  }
+
+  async function showApp() {
+    $("login").style.display = "none";
+    $("app").style.display = "block";
+    await loadRestaurants();
+  }
+
+  function showLogin() {
+    $("app").style.display = "none";
+    $("login").style.display = "block";
+  }
+
+  async function loadRestaurants() {
+    const { data, error } = await db.rpc("admin_list_restaurants");
+    if (error) { say("Error: " + error.message, "err"); return; }
+
+    // Numbers
+    const total = data.length;
+    const paid = data.filter(r => r.subscription_status === "paid").length;
+    const trial = data.filter(r => r.subscription_status === "trial").length;
+    const expired = data.filter(r => r.subscription_status === "expired").length;
+    const active = data.filter(r => r.is_active).length;
+    const stats = $("stats");
+    stats.innerHTML = "";
+    [["Restaurants", total], ["Paid", paid], ["Trial", trial], ["Expired", expired], ["Menu ON", active]].forEach(([label, n]) => {
+      const d = document.createElement("div"); d.className = "stat";
+      const b = document.createElement("b"); b.textContent = n;
+      const s = document.createElement("span"); s.textContent = label;
+      d.append(b, s); stats.appendChild(d);
+    });
+
+    // Table
+    const tbody = $("rows");
+    tbody.innerHTML = "";
+    if (data.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 6; td.textContent = "No restaurants yet. Add your first one above.";
+      tr.appendChild(td); tbody.appendChild(tr);
+      return;
+    }
+    data.forEach(r => {
+      const tr = document.createElement("tr");
+
+      const tdName = document.createElement("td");
+      const nm = document.createElement("strong"); nm.textContent = r.name_en;
+      const sl = document.createElement("div"); sl.className = "hint"; sl.textContent = "/" + r.slug;
+      tdName.append(nm, sl);
+
+      const tdOwner = document.createElement("td");
+      tdOwner.textContent = r.owner_email || "-";
+
+      const status = document.createElement("select");
+      ["trial", "paid", "expired"].forEach(v => {
+        const o = document.createElement("option"); o.value = v; o.textContent = v;
+        if (v === r.subscription_status) o.selected = true;
+        status.appendChild(o);
+      });
+      const tdStatus = document.createElement("td"); tdStatus.appendChild(status);
+
+      const date = document.createElement("input");
+      date.type = "date"; date.value = r.paid_until || "";
+      const tdDate = document.createElement("td"); tdDate.appendChild(date);
+
+      const active = document.createElement("select");
+      [["true", "ON"], ["false", "OFF"]].forEach(([v, t]) => {
+        const o = document.createElement("option"); o.value = v; o.textContent = t;
+        if (String(r.is_active) === v) o.selected = true;
+        active.appendChild(o);
+      });
+      const tdActive = document.createElement("td"); tdActive.appendChild(active);
+
+      const save = document.createElement("button");
+      save.className = "small"; save.textContent = "Save";
+      save.addEventListener("click", async () => {
+        const { error } = await db.rpc("admin_set_status", {
+          p_id: r.id,
+          p_active: active.value === "true",
+          p_status: status.value,
+          p_paid_until: date.value || null
+        });
+        if (error) { say("Error: " + error.message, "err"); return; }
+        say("Saved: " + r.name_en, "ok");
+        loadRestaurants();
+      });
+      const tdSave = document.createElement("td"); tdSave.appendChild(save);
+
+      tr.append(tdName, tdOwner, tdStatus, tdDate, tdActive, tdSave);
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Login
+  $("loginBtn").addEventListener("click", async () => {
+    clearMsg();
+    const { data, error } = await db.auth.signInWithPassword({
+      email: $("email").value.trim(), password: $("password").value
+    });
+    if (error) { say("Login failed: " + error.message, "err"); return; }
+    if (await checkAdmin(data.user)) showApp();
+  });
+  $("password").addEventListener("keydown", e => { if (e.key === "Enter") $("loginBtn").click(); });
+
+  $("logoutBtn").addEventListener("click", async () => {
+    await db.auth.signOut();
+    showLogin();
+  });
+
+  // Add restaurant
+  $("addBtn").addEventListener("click", async () => {
+    clearMsg();
+    const { error } = await db.rpc("admin_create_restaurant", {
+      p_email: $("n_email").value,
+      p_slug: $("n_slug").value.trim().toLowerCase(),
+      p_name_en: $("n_en").value.trim(),
+      p_name_ar: $("n_ar").value.trim()
+    });
+    if (error) { say("Error: " + error.message, "err"); return; }
+    say("Restaurant added.", "ok");
+    ["n_email", "n_slug", "n_en", "n_ar"].forEach(id => { $(id).value = ""; });
+    loadRestaurants();
+  });
+
+  // If already logged in, go straight to the panel
+  (async () => {
+    const { data } = await db.auth.getSession();
+    if (data.session && await checkAdmin(data.session.user)) showApp();
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Menu</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600&family=Cormorant+Garamond:wght@500;600&family=Jost:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg:#0e0d0b; --card:#171512; --text:#f1ebe0; --muted:#a39a89; --gold:#c9a96e; --line:rgba(201,169,110,.25); --brand:#1f5c4d; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    [hidden] { display:none !important; }
+    html { scroll-behavior:smooth; }
+    body { font-family:"Jost",Arial,sans-serif; font-weight:300; background:var(--bg); color:var(--text); line-height:1.5; }
+    body.has-bar { padding-bottom:5rem; }
+    .serif { font-family:"Cormorant Garamond",Georgia,serif; }
+    [lang="ar"] body, [lang="ar"] .serif, [lang="ar"] button, [lang="ar"] input { font-family:"Cairo",Tahoma,Arial,sans-serif; }
+    [lang="ar"] .tag, [lang="ar"] nav a, [lang="ar"] footer .follow, [lang="ar"] footer a { letter-spacing:0; }
+    .btn { font:inherit; border:1px solid var(--gold); background:transparent; color:var(--gold); padding:.6rem 1.2rem; cursor:pointer; transition:background .2s,color .2s; }
+    .btn:hover, .btn:focus-visible, .btn.fill { background:var(--gold); color:var(--bg); outline:none; }
+    #langBtn { position:absolute; top:1rem; inset-inline-end:1rem; z-index:6; padding:.4rem 1rem; font-size:.85rem; }
+
+    .hero { position:relative; min-height:38vh; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:4rem 1.5rem 2.5rem; background:radial-gradient(ellipse at 50% 0%,var(--brand) 0%,var(--bg) 70%); }
+    .hero .tag { letter-spacing:.4em; text-transform:uppercase; font-size:.75rem; color:var(--gold); }
+    .hero h1 { font-size:clamp(2.2rem,8vw,4rem); font-weight:600; line-height:1.1; margin:.8rem 0; }
+    .hero .rule { width:70px; height:1px; background:var(--gold); }
+
+    nav { position:sticky; top:0; z-index:5; background:rgba(14,13,11,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); display:flex; gap:1.5rem; overflow-x:auto; padding:.9rem 1.25rem; justify-content:center; }
+    nav a { flex:none; color:var(--muted); text-decoration:none; text-transform:uppercase; letter-spacing:.18em; font-size:.75rem; padding:.2rem 0; border-bottom:1px solid transparent; }
+    nav a:hover, nav a:focus-visible { color:var(--gold); border-color:var(--gold); outline:none; }
+    @media (max-width:600px) { nav { justify-content:flex-start; } }
+
+    main { max-width:1000px; margin:0 auto; padding:0 1rem 1rem; }
+    section { padding-top:2.5rem; scroll-margin-top:3rem; }
+    section h2 { font-size:1.9rem; font-weight:500; text-align:center; color:var(--gold); margin-bottom:1.25rem; }
+    section h2::after { content:""; display:block; width:50px; height:1px; background:var(--gold); margin:.6rem auto 0; }
+
+    .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:.8rem; }
+    @media (min-width:700px) { .grid { grid-template-columns:repeat(3,1fr); gap:1.25rem; } }
+    .dish { background:var(--card); border:1px solid var(--line); cursor:pointer; opacity:0; transform:translateY(14px); transition:opacity .6s ease,transform .6s ease; }
+    .dish.in { opacity:1; transform:none; }
+    .dish:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+    .dish img, .dish .ph { width:100%; aspect-ratio:1/1; object-fit:cover; display:block; background:#222; }
+    .dish .ph { background:linear-gradient(135deg,var(--brand),#222); }
+    .dish .b { padding:.6rem .7rem .75rem; }
+    .dish .name { font-size:1.1rem; font-weight:600; line-height:1.2; min-height:2.4em; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .dish .r { display:flex; justify-content:space-between; align-items:center; margin-top:.4rem; gap:.4rem; }
+    .price { color:var(--gold); font-size:.95rem; }
+    .plus { width:2rem; height:2rem; border-radius:50%; padding:0; font-size:1.2rem; line-height:1; }
+
+    .empty { text-align:center; color:var(--muted); padding:5rem 1rem; font-size:1.1rem; }
+    footer { text-align:center; padding:2.5rem 1rem 3rem; border-top:1px solid var(--line); margin-top:2.5rem; }
+    footer .follow { letter-spacing:.35em; text-transform:uppercase; font-size:.72rem; color:var(--muted); margin-bottom:1rem; }
+    footer a { display:inline-block; margin:.3rem; padding:.5rem 1.2rem; border:1px solid var(--gold); color:var(--gold); text-decoration:none; text-transform:uppercase; letter-spacing:.18em; font-size:.72rem; }
+    footer a:hover, footer a:focus-visible { background:var(--gold); color:var(--bg); outline:none; }
+
+    /* Basket bar */
+    #bar { position:fixed; z-index:8; inset-inline:1rem; bottom:calc(1rem + env(safe-area-inset-bottom,0px)); max-width:600px; margin-inline:auto; }
+    #bar button { width:100%; display:flex; justify-content:space-between; padding:.9rem 1.2rem; font-size:1rem; font-weight:400; }
+
+    /* Pop-ups */
+    dialog { margin:auto; width:calc(100% - 2rem); max-width:440px; max-height:90vh; overflow:auto; padding:0; background:var(--card); color:var(--text); border:1px solid var(--line); }
+    dialog::backdrop { background:rgba(0,0,0,.75); }
+    .in-dlg { position:relative; }
+    .x { position:absolute; top:.6rem; inset-inline-end:.6rem; width:2.2rem; height:2.2rem; border-radius:50%; padding:0; font-size:1.3rem; line-height:1; background:rgba(14,13,11,.8); z-index:2; }
+    #dImg { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; }
+    .pad { padding:1.1rem 1.25rem 1.3rem; }
+    .pad h3 { font-size:1.7rem; line-height:1.2; }
+    #dDesc { color:var(--muted); margin-top:.6rem; white-space:pre-line; }
+    .drow { display:flex; justify-content:space-between; align-items:center; margin-top:1.1rem; gap:1rem; }
+    .crow { display:flex; justify-content:space-between; align-items:center; gap:.6rem; padding:.7rem 0; border-bottom:1px solid var(--line); }
+    .crow .n { flex:1; }
+    .qty { display:flex; align-items:center; gap:.5rem; }
+    .qty button { width:1.9rem; height:1.9rem; border-radius:50%; padding:0; }
+    .tot { display:flex; justify-content:space-between; font-size:1.2rem; padding:1rem 0 .5rem; }
+    #note { width:100%; padding:.6rem; background:var(--bg); color:var(--text); border:1px solid var(--line); font:inherit; margin:.5rem 0 1rem; }
+    .small { font-size:.8rem; color:var(--muted); margin-top:.6rem; }
+    @media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .dish { opacity:1; transform:none; transition:none; } }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <button id="langBtn" class="btn" type="button"></button>
+    <div class="tag" id="tag"></div>
+    <h1 class="serif" id="rname"></h1>
+    <div class="rule"></div>
+  </header>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+  <footer id="social"></footer>
+
+  <div id="bar" hidden><button id="barBtn" class="btn fill" type="button"><span id="barL"></span><span id="barR"></span></button></div>
+
+  <dialog id="dishDlg"><div class="in-dlg">
+    <button class="btn x" type="button" id="dX">&times;</button>
+    <img id="dImg" alt="">
+    <div class="pad">
+      <h3 class="serif" id="dName"></h3>
+      <p id="dDesc"></p>
+      <div class="drow"><span class="price" id="dPrice"></span><button class="btn fill" type="button" id="dAdd"></button></div>
+    </div>
+  </div></dialog>
+
+  <dialog id="cartDlg"><div class="in-dlg">
+    <button class="btn x" type="button" id="cX">&times;</button>
+    <div class="pad">
+      <h3 class="serif" id="cTitle"></h3>
+      <div id="cList"></div>
+      <div class="tot"><span id="cTotL"></span><strong class="price" id="cTot"></strong></div>
+      <input type="text" id="note" maxlength="120">
+      <button class="btn fill" type="button" id="send" style="width:100%"></button>
+      <button class="btn" type="button" id="clear" style="width:100%;margin-top:.6rem"></button>
+      <div class="small" id="cHint"></div>
+    </div>
+  </div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  const T = {
+    en: { tag:"Menu", follow:"Follow us", none:"No dishes yet.", off:"This menu is not available.", bad:"This menu link is not correct.", other:"Other", btn:"العربية",
+          add:"Add to basket", basket:"Basket", total:"Total", send:"Send order on WhatsApp", clear:"Clear basket", note:"Table number or note", empty:"Your basket is empty.",
+          hello:"Hello, I would like to order:", noteLbl:"Note", hint:"The restaurant will confirm your order on WhatsApp. No payment is made here.", close:"Close" },
+    ar: { tag:"القائمة", follow:"تابعنا", none:"لا توجد أطباق بعد.", off:"هذه القائمة غير متاحة حالياً.", bad:"رابط القائمة غير صحيح.", other:"أخرى", btn:"English",
+          add:"أضف إلى السلة", basket:"السلة", total:"المجموع", send:"أرسل الطلب عبر واتساب", clear:"تفريغ السلة", note:"رقم الطاولة أو ملاحظة", empty:"السلة فارغة.",
+          hello:"مرحباً، أود أن أطلب:", noteLbl:"ملاحظة", hint:"سيؤكد المطعم طلبك عبر واتساب. لا يتم أي دفع هنا.", close:"إغلاق" }
+  };
+
+  let lang = "en";
+  try {
+    const s = localStorage.getItem("menuLang");
+    if (s === "ar" || s === "en") lang = s;
+    else if ((navigator.language || "").toLowerCase().startsWith("ar")) lang = "ar";
+  } catch (e) {}
+
+  const SLUG = (new URLSearchParams(location.search).get("r") || "").trim().toLowerCase();
+  const clean = s => (s || "").replace(/[^a-zA-Z0-9._-]/g, "");
+  const digits = s => (s || "").replace(/\D/g, "");
+  const pick = (en, ar) => (lang === "ar" && ar) ? ar : en;
+  const money = p => Number(p).toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+  let cart = {};   // dish id -> quantity
+  try { cart = JSON.parse(localStorage.getItem("cart_" + SLUG)) || {}; } catch (e) {}
+  const saveCart = () => { try { localStorage.setItem("cart_" + SLUG, JSON.stringify(cart)); } catch (e) {} };
+
+  let data = null, lastJson = "", byId = {}, canOrder = false, current = null;
+
+  const io = "IntersectionObserver" in window
+    ? new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } }), { threshold: .1 })
+    : null;
+
+  const db = (typeof SUPABASE_URL !== "undefined" && !SUPABASE_URL.includes("PASTE")) ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+  async function load() {
+    if (!db || !SLUG) { setData({ error: "bad" }); return; }
+    const rq = await db.from("restaurants")
+      .select("id, slug, name_en, name_ar, color, currency, instagram, facebook, tiktok, whatsapp")
+      .eq("slug", SLUG).maybeSingle();
+    if (rq.error || !rq.data) { setData({ error: "off" }); return; }
+    const r = rq.data;
+    const cq = await db.from("categories").select("*").eq("restaurant_id", r.id).order("sort_order").order("name_en");
+    const dq = await db.from("dishes").select("*").eq("restaurant_id", r.id).eq("is_available", true).order("sort_order").order("name_en");
+    if (cq.error || dq.error) return;
+    setData({ r, cats: cq.data, dishes: dq.data });
+  }
+  function setData(d) {
+    const j = JSON.stringify(d);
+    if (j === lastJson) return;
+    lastJson = j; data = d; render();
+  }
+
+  function render() {
+    const t = T[lang];
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    $("langBtn").textContent = t.btn; $("tag").textContent = t.tag;
+    $("cTitle").textContent = t.basket; $("cTotL").textContent = t.total; $("send").textContent = t.send;
+    $("clear").textContent = t.clear; $("note").placeholder = t.note; $("cHint").textContent = t.hint; $("dAdd").textContent = t.add;
+    $("dX").setAttribute("aria-label", t.close); $("cX").setAttribute("aria-label", t.close);
+
+    const nav = $("nav"), main = $("main"), social = $("social");
+    nav.innerHTML = ""; main.innerHTML = ""; social.innerHTML = ""; nav.style.display = "flex";
+    if (!data) return;
+    if (data.error) {
+      $("rname").textContent = ""; nav.style.display = "none";
+      main.appendChild(mk("p", "empty", data.error === "bad" ? t.bad : t.off));
+      renderBar(); return;
+    }
+
+    const { r, cats, dishes } = data;
+    const cur = r.currency || "";
+    $("rname").textContent = pick(r.name_en, r.name_ar);
+    document.title = pick(r.name_en, r.name_ar);
+    document.documentElement.style.setProperty("--brand", r.color || "#1f5c4d");
+    canOrder = digits(r.whatsapp).length >= 8;
+    byId = {}; dishes.forEach(d => { byId[d.id] = d; });
+    Object.keys(cart).forEach(id => { if (!byId[id]) delete cart[id]; });   // dish was removed
+    saveCart();
+
+    const groups = cats.map(c => ({ id: "c" + c.id, title: pick(c.name_en, c.name_ar), items: dishes.filter(d => d.category_id === c.id) }));
+    const loose = dishes.filter(d => !cats.some(c => c.id === d.category_id));
+    if (loose.length) groups.push({ id: "other", title: t.other, items: loose });
+
+    let count = 0;
+    groups.forEach(g => {
+      if (!g.items.length) return;
+      count++;
+      const a = mk("a", "", g.title); a.href = "#" + g.id; nav.appendChild(a);
+      const sec = mk("section"); sec.id = g.id;
+      const grid = mk("div", "grid");
+      g.items.forEach(d => {
+        const nm = pick(d.name_en, d.name_ar);
+        const card = mk("article", "dish");
+        card.tabIndex = 0; card.setAttribute("role", "button"); card.setAttribute("aria-label", nm);
+        if (d.photo_url) { const im = mk("img"); im.src = d.photo_url; im.alt = ""; im.loading = "lazy"; card.appendChild(im); }
+        else card.appendChild(mk("div", "ph"));
+        const b = mk("div", "b"), row = mk("div", "r");
+        row.appendChild(mk("span", "price", money(d.price) + " " + cur));
+        if (canOrder) {
+          const p = mk("button", "btn plus", "+"); p.type = "button"; p.setAttribute("aria-label", t.add);
+          p.addEventListener("click", e => { e.stopPropagation(); addToCart(d.id, 1); });
+          row.appendChild(p);
+        }
+        b.append(mk("div", "name serif", nm), row); card.appendChild(b);
+        card.addEventListener("click", () => openDish(d));
+        card.addEventListener("keydown", e => { if (e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openDish(d); } });
+        grid.appendChild(card);
+        if (io) io.observe(card); else card.classList.add("in");
+      });
+      sec.append(mk("h2", "serif", g.title), grid); main.appendChild(sec);
+    });
+    if (!count) { nav.style.display = "none"; main.appendChild(mk("p", "empty", t.none)); }
+
+    [[clean(r.instagram), "Instagram", u => "https://instagram.com/" + u], [clean(r.facebook), "Facebook", u => "https://facebook.com/" + u],
+     [clean(r.tiktok), "TikTok", u => "https://tiktok.com/@" + u], [digits(r.whatsapp), "WhatsApp", u => "https://wa.me/" + u]]
+      .filter(x => x[0]).forEach(([v, label, make], i) => {
+        if (i === 0) social.appendChild(mk("div", "follow", t.follow));
+        const a = mk("a", "", label); a.href = make(v); a.target = "_blank"; a.rel = "noopener"; social.appendChild(a);
+      });
+    renderBar();
+  }
+
+  // ----- Dish pop-up -----
+  function openDish(d) {
+    current = d;
+    const im = $("dImg");
+    if (d.photo_url) { im.src = d.photo_url; im.alt = pick(d.name_en, d.name_ar); im.hidden = false; } else im.hidden = true;
+    $("dName").textContent = pick(d.name_en, d.name_ar);
+    const desc = pick(d.desc_en, d.desc_ar) || d.desc_en || d.desc_ar || "";
+    $("dDesc").textContent = desc; $("dDesc").hidden = !desc;
+    $("dPrice").textContent = money(d.price) + " " + (data.r.currency || "");
+    $("dAdd").hidden = !canOrder;
+    $("dishDlg").showModal();
+  }
+  $("dX").addEventListener("click", () => $("dishDlg").close());
+  $("dAdd").addEventListener("click", () => { if (current) addToCart(current.id, 1); $("dishDlg").close(); });
+
+  // ----- Basket -----
+  const count = () => Object.values(cart).reduce((a, b) => a + b, 0);
+  const total = () => Object.entries(cart).reduce((s, [id, q]) => s + (byId[id] ? Number(byId[id].price) * q : 0), 0);
+  function addToCart(id, n) {
+    cart[id] = Math.max(0, (cart[id] || 0) + n);
+    if (!cart[id]) delete cart[id];
+    saveCart(); renderBar();
+    if ($("cartDlg").open) renderBasket();
+  }
+  function renderBar() {
+    const n = count(), show = n > 0 && canOrder && data && !data.error;
+    $("bar").hidden = !show; document.body.classList.toggle("has-bar", show);
+    $("barL").textContent = T[lang].basket + " (" + n + ")";
+    $("barR").textContent = money(total()) + " " + (data && data.r ? data.r.currency || "" : "");
+  }
+  function renderBasket() {
+    const t = T[lang], cur = data.r.currency || "", list = $("cList");
+    list.innerHTML = "";
+    if (!count()) { list.appendChild(mk("p", "small", t.empty)); $("cTot").textContent = ""; return; }
+    Object.entries(cart).forEach(([id, q]) => {
+      const d = byId[id]; if (!d) return;
+      const row = mk("div", "crow");
+      const nm = mk("div", "n"); nm.append(mk("div", "", pick(d.name_en, d.name_ar)), mk("div", "price", money(Number(d.price) * q) + " " + cur));
+      const qty = mk("div", "qty");
+      const minus = mk("button", "btn", "−"), plus = mk("button", "btn", "+");
+      minus.type = plus.type = "button";
+      minus.addEventListener("click", () => addToCart(id, -1)); plus.addEventListener("click", () => addToCart(id, 1));
+      qty.append(minus, mk("span", "", String(q)), plus);
+      row.append(nm, qty); list.appendChild(row);
+    });
+    $("cTot").textContent = money(total()) + " " + cur;
+  }
+  $("barBtn").addEventListener("click", () => { renderBasket(); $("cartDlg").showModal(); });
+  $("cX").addEventListener("click", () => $("cartDlg").close());
+  $("clear").addEventListener("click", () => { cart = {}; saveCart(); renderBar(); $("cartDlg").close(); });
+  $("send").addEventListener("click", () => {
+    if (!count()) return;
+    const t = T[lang], cur = data.r.currency || "";
+    const lines = [t.hello];
+    Object.entries(cart).forEach(([id, q]) => { const d = byId[id]; if (d) lines.push(q + " x " + pick(d.name_en, d.name_ar) + " = " + money(Number(d.price) * q) + " " + cur); });
+    lines.push(t.total + ": " + money(total()) + " " + cur);
+    const note = $("note").value.trim(); if (note) lines.push(t.noteLbl + ": " + note);
+    window.open("https://wa.me/" + digits(data.r.whatsapp) + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+  });
+  // Close a pop-up when the dark background is tapped
+  ["dishDlg", "cartDlg"].forEach(id => $(id).addEventListener("click", e => { if (e.target === $(id)) $(id).close(); }));
+
+  $("langBtn").addEventListener("click", () => {
+    lang = lang === "ar" ? "en" : "ar";
+    try { localStorage.setItem("menuLang", lang); } catch (e) {}
+    render();
+  });
+
+  load();
+  setInterval(load, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>

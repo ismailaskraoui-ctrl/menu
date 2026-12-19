@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR Code Maker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f2f4f7; color: #222; padding: 1.25rem; }
+    .box { max-width: 560px; margin: 0 auto; }
+    .panel { background: #fff; border-radius: 12px; padding: 1.25rem; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 1rem; }
+    h1 { font-size: 1.4rem; margin-bottom: .5rem; }
+    label { display: block; font-size: .85rem; margin: .8rem 0 .25rem; color: #555; }
+    input { width: 100%; padding: .6rem; border: 1px solid #ccc; border-radius: 8px; font-size: 1rem; }
+    button { font-size: 1rem; padding: .7rem 1rem; border: none; border-radius: 8px; cursor: pointer; background: #1f5c4d; color: #fff; margin: 1rem .5rem 0 0; }
+    button.gray { background: #555; }
+    .hint { font-size: .8rem; color: #777; margin-top: .3rem; }
+    #warn { display: none; background: #fff3d6; color: #7a5200; padding: .7rem 1rem; border-radius: 8px; margin-top: 1rem; font-size: .9rem; }
+    #result { display: none; text-align: center; }
+    #qrWrap { display: inline-block; background: #fff; padding: 16px; border: 1px solid #eee; border-radius: 8px; }
+    #qrWrap img, #qrWrap canvas { max-width: 100%; height: auto; }
+    #linkText { word-break: break-all; font-size: .85rem; color: #555; margin-top: .75rem; }
+    #qrHidden { position: absolute; left: -9999px; }
+  </style>
+</head>
+<body>
+<div class="box">
+  <div class="panel">
+    <h1>QR code maker</h1>
+    <div class="hint">Make a QR code for a restaurant menu. The customer scans it and sees the menu.</div>
+
+    <label>Your website address</label>
+    <input type="text" id="base" placeholder="https://your-site.netlify.app">
+    <div class="hint">The address of your online website (without anything after .app or .com). It is saved on this computer.</div>
+
+    <label>Restaurant link name (slug)</label>
+    <input type="text" id="slug" placeholder="al-nakheel">
+    <div class="hint">You can see it in your admin panel, under the restaurant name.</div>
+
+    <label>Text under the QR code (optional)</label>
+    <input type="text" id="caption" value="Scan for menu  |  امسح لعرض القائمة">
+
+    <button id="make">Make QR code</button>
+    <div id="warn"></div>
+  </div>
+
+  <div class="panel" id="result">
+    <div id="qrWrap"></div>
+    <div id="linkText"></div>
+    <button id="download">Download PNG</button>
+    <button id="test" class="gray">Test the link</button>
+  </div>
+</div>
+<div id="qrHidden"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let finalCanvas = null;
+  let link = "";
+
+  try { $("base").value = localStorage.getItem("qrBase") || ""; } catch (e) {}
+
+  function warn(text) {
+    const w = $("warn");
+    w.textContent = text; w.style.display = text ? "block" : "none";
+  }
+
+  $("make").addEventListener("click", () => {
+    warn(""); $("result").style.display = "none";
+
+    let base = $("base").value.trim().replace(/\/+$/, "");
+    const slug = $("slug").value.trim().toLowerCase();
+    if (!/^https?:\/\/.+/i.test(base)) { warn("Please write your website address. It starts with https://"); return; }
+    if (!/^[a-z0-9-]{2,40}$/.test(slug)) { warn("The link name must use small letters, numbers and - only."); return; }
+    try { localStorage.setItem("qrBase", base); } catch (e) {}
+
+    if (/localhost|127\.0\.0\.1|192\.168\./.test(base)) {
+      warn("Careful: this address only works on your computer. A customer's phone cannot open it. Put your website online first, and use the online address.");
+    }
+
+    link = base + "/customer-menu.html?r=" + encodeURIComponent(slug);
+
+    // Draw the QR (big, high quality)
+    const hidden = $("qrHidden");
+    hidden.innerHTML = "";
+    new QRCode(hidden, { text: link, width: 600, height: 600, correctLevel: QRCode.CorrectLevel.H });
+
+    setTimeout(() => {
+      const qr = hidden.querySelector("canvas");
+      if (!qr) { warn("Could not make the QR code. Try again."); return; }
+
+      // White border + optional text under the QR
+      const margin = 60, caption = $("caption").value.trim();
+      const textH = caption ? 90 : 0;
+      const c = document.createElement("canvas");
+      c.width = qr.width + margin * 2;
+      c.height = qr.height + margin * 2 + textH;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(qr, margin, margin);
+      if (caption) {
+        ctx.fillStyle = "#111"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.font = "bold 40px Arial, Tahoma, sans-serif";
+        ctx.fillText(caption, c.width / 2, qr.height + margin * 2 + textH / 2 - 10, c.width - 40);
+      }
+      finalCanvas = c;
+
+      $("qrWrap").innerHTML = "";
+      const img = new Image();
+      img.src = c.toDataURL("image/png");
+      img.alt = "QR code";
+      img.style.width = "320px";
+      $("qrWrap").appendChild(img);
+      $("linkText").textContent = link;
+      $("result").style.display = "block";
+    }, 150);
+  });
+
+  $("download").addEventListener("click", () => {
+    if (!finalCanvas) return;
+    const a = document.createElement("a");
+    a.href = finalCanvas.toDataURL("image/png");
+    a.download = "qr-" + $("slug").value.trim().toLowerCase() + ".png";
+    a.click();
+  });
+
+  $("test").addEventListener("click", () => { if (link) window.open(link, "_blank", "noopener"); });
+</script>
+</body>
+</html>
